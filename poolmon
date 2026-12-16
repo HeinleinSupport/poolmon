@@ -30,7 +30,6 @@ use Fcntl qw(:flock);
 use Getopt::Long;
 use IO::Socket::SSL;
 use IO::Socket::UNIX;
-use IO::Socket::SSL;
 use POSIX qw(setsid strftime);
 use Sys::Syslog qw( :DEFAULT setlogsock);
 use Net::DNS;
@@ -375,7 +374,7 @@ sub scan_port {
         my $result;
         if ($sock){
             if ($prot eq 'IMAP'){
-                $result = scan_imap($host, $port, $sock, $ssl_hostname);
+                $result = scan_imap($host, $port, $sock);
             } elsif ($prot eq 'POP3'){
                 $result = scan_pop3($host, $port, $sock);
             } elsif ($prot eq 'LMTP'){
@@ -405,7 +404,6 @@ sub scan_imap {
     my $host = shift || return;
     my $port = shift || return;
     my $sock = shift || return;
-    my $ssl_hostname = shift;
     my $line = readline($sock);
     return 0 unless defined $line;
     if ($line =~ m/LOGINDISABLED/ && $line !~ m/STARTTLS/){
@@ -414,10 +412,6 @@ sub scan_imap {
     } elsif ($line =~ m/^\* OK/){
         if ($USERNAME && $PASSWORD){
             if ($line =~ m/STARTTLS/){
-                if ($TLS_USE_HOSTNAME && !$ssl_hostname) {
-                    write_err("$host:$port Cannot perform STARTTLS without a PTR hostname");
-                    return 0;
-                }
                 printf $sock "01 STARTTLS\r\n";
                 my $reply = readline($sock);
                 unless (defined $reply && $reply =~ m/^01 OK/) {
